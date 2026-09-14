@@ -1,0 +1,128 @@
+# Ferret-Compile
+
+Signature scanner for compiled .so libraries. Scans a binary for byte
+patterns and resolves each match to a file offset and a runtime
+virtual address.
+
+Built for finding function offsets in native Android libraries like
+libminecraftpe.so, where offsets shift between game versions. Works
+on any ELF .so file. Pure Python, no dependencies, runs in Termux or
+any Linux system with Python 3.
+
+## How it works
+
+An ELF file has program headers describing which parts of the file
+get mapped into memory when it's loaded, and at what address. A byte
+signature looks the same on disk as it does loaded in memory, so once
+you find a match in the file you can calculate where that same code
+will sit at runtime.
+
+The scanner:
+
+1. Parses the ELF program headers to map file offsets to virtual
+   addresses.
+2. Searches the raw bytes for a pattern. A question mark in the
+   pattern matches any byte, so a signature can skip over the parts
+   of an instruction that change between builds while still matching
+   the parts that don't.
+3. Converts every match's file offset into a virtual address.
+
+A pattern can come back with zero matches (not found), one (resolved),
+or more than one (ambiguous, needs a tighter pattern).
+
+## Requirements
+
+Python 3.8+, nothing else.
+
+## Usage
+
+Single pattern:
+
+    python3 ferret_compile.py libminecraftpe.so -p "E8 ?? ?? ?? ?? 45 8B" -n some_function
+
+Signature file:
+
+    python3 ferret_compile.py libminecraftpe.so -s signatures.json
+
+Multiple signature files as modules:
+
+    python3 ferret_compile.py libminecraftpe.so -m mapping_loader.json
+
+Straight from an APK, no manual extraction needed:
+
+    python3 ferret_compile.py app.apk -m mapping_loader.json
+
+Multiple ABIs in the APK need --abi, e.g. --abi arm64-v8a.
+
+## Signature format
+
+    {
+      "signatures": [
+        { "name": "some_function", "pattern": "E8 ?? ?? ?? ?? 45 8B" }
+      ]
+    }
+
+## Module mapping
+
+Groups several signature files together and scans them as one run:
+
+    {
+      "modules": [
+        { "name": "ui", "file": "modules/ui.json" },
+        { "name": "renderer", "file": "modules/renderer.json" }
+      ]
+    }
+
+Output is grouped by module.
+
+## Output
+
+Written to signature_output.json by default (-o to change the path,
+--no-file-output to skip it). Each signature comes back as found
+(one match), ambiguous (multiple matches), or not found.
+
+## Comparing scans
+
+--compare <old-file> diffs a new scan against a previous
+signature_output.json, so after a game update you can see which
+offsets moved, which broke, and which are new.
+
+    python3 ferret_compile.py libminecraftpe.so -m mapping_loader.json --compare old_output.json
+
+## Config output
+
+--emit-config <path> writes just the resolved name-to-address pairs
+as flat JSON, for a client to load directly.
+
+    python3 ferret_compile.py libminecraftpe.so -m mapping_loader.json --emit-config offsets.json
+
+## Options
+
+    -p, --pattern       single pattern to search for
+    -s, --sigfile       signature file with multiple named patterns
+    -m, --mapping       mapping file listing multiple signature files as modules
+    -n, --name          name for a single -p pattern
+    -o, --output        output file path (default: signature_output.json)
+    --max-matches       max matches reported per signature before it's ambiguous (default: 10)
+    --no-file-output    print only, skip writing the output file
+    --lib-name          library filename to extract from an APK (default: libminecraftpe.so)
+    --abi               ABI to extract when the APK has more than one
+    --compare           diff against a previous signature_output.json
+    --emit-config       write a flat name-to-address JSON file
+
+## Layout
+
+    ferret_compile.py    entry point
+    ferret/elf.py         ELF parsing
+    ferret/scanner.py     pattern matching
+    ferret/sigfile.py     signature file loading
+    ferret/mapping.py     module mapping loading
+    ferret/apk.py         APK extraction
+    ferret/compare.py     scan diffing
+    ferret/config_emit.py config output
+    modules/               default signature files
+    mapping_loader.json   default module mapping
+
+## License
+
+BSD 3-Clause. See LICENSE.

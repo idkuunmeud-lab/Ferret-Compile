@@ -1,0 +1,4 @@
+*.so
+signature_output.json
+__pycache__/
+*.pyc

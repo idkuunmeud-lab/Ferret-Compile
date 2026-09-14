@@ -1,0 +1,15 @@
+{
+  "modules": [
+    { "name": "ui", "file": "modules/ui.json" },
+    { "name": "renderer", "file": "modules/renderer.json" },
+    { "name": "networking", "file": "modules/networking.json" },
+    { "name": "inventory", "file": "modules/inventory.json" },
+    { "name": "chat", "file": "modules/chat.json" },
+    { "name": "world", "file": "modules/world.json" },
+    { "name": "physics", "file": "modules/physics.json" },
+    { "name": "audio", "file": "modules/audio.json" },
+    { "name": "settings", "file": "modules/settings.json" },
+    { "name": "session", "file": "modules/session.json" },
+    { "name": "auth", "file": "modules/auth.json" }
+  ]
+}
