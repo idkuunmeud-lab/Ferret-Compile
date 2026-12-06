@@ -120,6 +120,11 @@ def parse_elf(data: bytes) -> ElfInfo:
                 continue
             if p_filesz > p_memsz:
                 raise ElfParseError(f"PT_LOAD segment {i} has p_filesz greater than p_memsz")
+            if p_align not in (0, 1):
+                if p_align & (p_align - 1):
+                    raise ElfParseError(f"PT_LOAD segment {i} has a non-power-of-two p_align")
+                if p_vaddr % p_align != p_offset % p_align:
+                    raise ElfParseError(f"PT_LOAD segment {i} has incongruent p_vaddr and p_offset")
             if p_offset + p_filesz > len(data):
                 raise ElfParseError(f"PT_LOAD segment {i} extends beyond the file")
 
