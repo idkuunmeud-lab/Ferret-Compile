@@ -13,10 +13,10 @@ any Linux system with Python 3.
 ## How it works
 
 An ELF file has program headers describing which parts of the file
-get mapped into memory when it's loaded, and at what address. A byte
-signature looks the same on disk as it does loaded in memory, so once
-you find a match in the file you can calculate where that same code
-will sit at runtime.
+get mapped into memory when it's loaded, and at what address. A byte signature can be located in the file and mapped to an ELF virtual
+address through its PT_LOAD segment. For a shared object (ET_DYN), the
+actual process address also depends on the runtime load bias; an offline
+scan cannot determine that value.
 
 The scanner:
 
