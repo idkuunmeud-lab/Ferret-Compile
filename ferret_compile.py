@@ -175,7 +175,8 @@ def main():
         if status == "unique":
             m = matches[0]
             vaddr_str = m["virtual_address_hex"] or "not mapped"
-            print(f"  {label:<36} offset {m['file_offset_hex']:<10} vaddr {vaddr_str}")
+            segment_note = "executable" if m["executable_segment"] else "NOT executable/ambiguous"
+            print(f"  {label:<36} offset {m['file_offset_hex']:<10} ELF-vaddr {vaddr_str} [{segment_note}]")
         elif status == "not found":
             print(f"  {label:<36} not found")
         else:
