@@ -10,7 +10,7 @@ from ferret.elf import (
 
 
 def make_elf64(*, p_offset=120, p_vaddr=0x1000, p_filesz=4,
-               p_memsz=8, p_flags=5, e_phentsize=56, truncate=False):
+               p_memsz=8, p_flags=5, p_align=8, e_phentsize=56, truncate=False):
     ident = b"\x7fELF" + bytes([2, 1, 1]) + bytes(9)
     header = struct.pack(
         "<HHIQQQIHHHHHH",
@@ -18,7 +18,7 @@ def make_elf64(*, p_offset=120, p_vaddr=0x1000, p_filesz=4,
     )
     phdr = struct.pack(
         "<IIQQQQQQ",
-        1, p_flags, p_offset, p_vaddr, 0, p_filesz, p_memsz, 0x1000
+        1, p_flags, p_offset, p_vaddr, 0, p_filesz, p_memsz, p_align
     )
     blob = bytearray(128)
     blob[:16] = ident
@@ -56,7 +56,15 @@ class ElfParserTests(unittest.TestCase):
 
     def test_rejects_segment_extending_past_file(self):
         with self.assertRaises(ElfParseError):
-            parse_elf(make_elf64(p_offset=126, p_filesz=8, p_memsz=8))
+            parse_elf(make_elf64(p_offset=126, p_filesz=8, p_memsz=8, p_align=2))
+
+    def test_rejects_non_power_of_two_segment_alignment(self):
+        with self.assertRaises(ElfParseError):
+            parse_elf(make_elf64(p_align=3))
+
+    def test_rejects_incongruent_segment_alignment(self):
+        with self.assertRaises(ElfParseError):
+            parse_elf(make_elf64(p_align=16))
 
 
 if __name__ == "__main__":
