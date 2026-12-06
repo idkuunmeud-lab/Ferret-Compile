@@ -1,8 +1,9 @@
 # Ferret-Compile
 
 Signature scanner for compiled .so libraries. Scans a binary for byte
-patterns and resolves each match to a file offset and a runtime
-virtual address.
+patterns and resolves each match to a file offset and an ELF virtual address.
+The runtime address is different: for a shared object it also requires
+the process load bias, which this offline scanner cannot know.
 
 Built for finding function offsets in native Android libraries like
 libminecraftpe.so, where offsets shift between game versions. Works
@@ -25,10 +26,14 @@ The scanner:
    pattern matches any byte, so a signature can skip over the parts
    of an instruction that change between builds while still matching
    the parts that don't.
-3. Converts every match's file offset into a virtual address.
+3. Maps file offsets through PT_LOAD segments to ELF virtual addresses.
+4. Reports whether the complete match lies in exactly one executable PT_LOAD segment.
 
-A pattern can come back with zero matches (not found), one (resolved),
-or more than one (ambiguous, needs a tighter pattern).
+A pattern can come back with zero matches (not found), one (unique),
+or more than one (ambiguous, needs a tighter pattern). A unique match is
+not proof that the signature identifies the intended function: verify the
+instruction sequence, executable-segment status, ABI, and exact game build
+before using it. ELF virtual addresses are not runtime addresses.
 
 ## Requirements
 
@@ -77,7 +82,7 @@ Output is grouped by module.
 
 ## Output
 
-Written to signature_output.json by default (-o to change the path,
+The output records the ELF type and explicitly notes that runtime load bias is unknown. A match outside one unambiguous executable PT_LOAD segment is flagged for review.\n\nWritten to signature_output.json by default (-o to change the path,
 --no-file-output to skip it). Each signature comes back as found
 (one match), ambiguous (multiple matches), or not found.
 
