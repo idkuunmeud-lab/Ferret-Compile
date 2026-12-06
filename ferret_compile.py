@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from ferret.elf import parse_elf, file_offset_to_virtual_address, ElfParseError
+from ferret.elf import parse_elf, file_offset_to_virtual_address, is_executable_file_offset, ElfParseError
 from ferret.scanner import compile_pattern, find_all, PatternError
 from ferret.sigfile import load_signature_file, SigFileError
 from ferret.apk import extract_library, ApkError
@@ -153,6 +153,7 @@ def main():
                 "file_offset_hex": fmt_hex(off),
                 "virtual_address": vaddr,
                 "virtual_address_hex": fmt_hex(vaddr) if vaddr is not None else None,
+                "executable_segment": is_executable_file_offset(elf, off, len(pat)),
             })
 
         status = "unique" if len(matches) == 1 else (
@@ -210,6 +211,8 @@ def main():
             "elf": {
                 "class": "64-bit" if elf.is_64bit else "32-bit",
                 "machine": elf.machine,
+                "type": "ET_DYN" if elf.e_type == 3 else "ET_EXEC",
+                "address_note": "virtual_address is an ELF virtual address; runtime address requires the process load bias",
             },
             "scanned_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "results": results,
