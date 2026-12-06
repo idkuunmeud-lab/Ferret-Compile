@@ -59,7 +59,7 @@ ET_DYN = 3
 
 
 def parse_elf(data: bytes) -> ElfInfo:
-    if len(data) < 16 or data[:4] != b"\\x7fELF":
+    if len(data) < 16 or data[:4] != b"\x7fELF":
         raise ElfParseError("Not a valid ELF file (bad magic or truncated identification)")
 
     ei_class = data[4]
